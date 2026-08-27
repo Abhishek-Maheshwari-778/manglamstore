@@ -139,10 +139,16 @@ app.put('/api/orders/:id', verifyAdminOrEmployee, async (req, res) => {
 // --- USER ROUTES ---
 
 // Sync Firebase user to MongoDB on login/signup
-app.post('/api/users/sync', async (req, res) => {
+app.post('/api/users/sync', verifyToken, async (req, res) => {
   try {
-    const { firebaseUid, email, name, phone, address, role } = req.body;
+    const { email, name, phone, address } = req.body;
+    const firebaseUid = req.user.uid;
     
+    // SECURITY: Enforce roles on the backend so clients cannot spoof admin privileges
+    let role = 'customer';
+    if (email === 'mangalamclothingstore@gmail.com') role = 'admin';
+    else if (email === 'abhiprojectscraft@gmail.com') role = 'employee';
+
     let user = await User.findOne({ firebaseUid });
     if (!user) {
       // Create new user
@@ -169,6 +175,33 @@ app.get('/api/storedata/:type', async (req, res) => {
   try {
     const data = await StoreData.find({ type: req.params.type });
     res.json(data.map(d => d.data));
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Update or Create Store Data (e.g., config)
+app.post('/api/storedata/:type', verifyAdminOrEmployee, async (req, res) => {
+  try {
+    const { type } = req.params;
+    const data = req.body;
+    
+    // For config, we just want one document to exist, so we update the first one or create it
+    if (type === 'config') {
+      let config = await StoreData.findOne({ type: 'config' });
+      if (config) {
+        config.data = data;
+        await config.save();
+      } else {
+        await StoreData.create({ type: 'config', data });
+      }
+      return res.json({ success: true });
+    }
+
+    // For others, just create a new one (like banners)
+    const newStoreData = new StoreData({ type, data });
+    await newStoreData.save();
+    res.status(201).json(newStoreData);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
