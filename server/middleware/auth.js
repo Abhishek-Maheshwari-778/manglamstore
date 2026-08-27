@@ -1,16 +1,15 @@
 const admin = require('firebase-admin');
 const User = require('../models/User');
 
-// Initialize Firebase Admin (Requires serviceAccountKey.json to be placed in server/ folder)
-// We use a try-catch so the server doesn't completely crash if the user hasn't added the key yet.
+// Initialize Firebase Admin 
 try {
-  const serviceAccount = require('../serviceAccountKey.json');
+  const serviceAccount = require('../serviceAccountKey.js');
   admin.initializeApp({
     credential: admin.credential.cert(serviceAccount)
   });
   console.log("Firebase Admin Initialized Successfully");
 } catch (error) {
-  console.warn("⚠️ Warning: Could not initialize Firebase Admin. Please add serviceAccountKey.json to the server/ directory.");
+  console.warn("⚠️ Warning: Could not initialize Firebase Admin. Please add serviceAccountKey.js to the server/ directory.");
 }
 
 const verifyToken = async (req, res, next) => {
