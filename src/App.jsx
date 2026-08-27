@@ -83,11 +83,13 @@ export default function App() {
         }
 
         // Fetch Store Data
-        const fetchStoreData = async (type, setter) => {
+        const fetchStoreData = async (type, setter, singleObj = false) => {
           const res = await fetch(`/api/storedata/${type}`);
           if (res.ok) {
             const data = await res.json();
-            if (data.length > 0) setter(data);
+            if (data.length > 0) {
+              setter(singleObj ? data[0] : data);
+            }
           }
         };
 
@@ -95,7 +97,8 @@ export default function App() {
           fetchStoreData('banner', setBanners),
           fetchStoreData('offer', setOffers),
           fetchStoreData('category', setCategories),
-          fetchStoreData('collection', setCollections)
+          fetchStoreData('collection', setCollections),
+          fetchStoreData('config', setStoreConfig, true)
         ]);
 
       } catch (error) {
@@ -185,15 +188,14 @@ export default function App() {
   }, []);
 
 
-  const [storeConfig, setStoreConfig] = useState(() => {
-    const saved = localStorage.getItem('manglam_storeConfig');
-    return saved ? JSON.parse(saved) : { themeColor: '#7a004b', shippingFee: 99 };
+  const [storeConfig, setStoreConfig] = useState({ 
+    themeColor: '#7a004b', 
+    shippingFee: 99,
+    layout: { showHero: true, showNewArrivals: true, showTrending: true, showSearch: true }
   });
 
   useEffect(() => {
-    localStorage.setItem('manglam_storeConfig', JSON.stringify(storeConfig));
-    // Apply dynamic theme color to the document root
-    document.documentElement.style.setProperty('--plum-primary', storeConfig.themeColor);
+    document.documentElement.style.setProperty('--plum-primary', storeConfig.themeColor || '#7a004b');
   }, [storeConfig]);
 
   // Hierarchy Filter & Sort State
@@ -495,6 +497,7 @@ export default function App() {
         deferredPrompt={deferredPrompt}
         onInstallClick={handleInstallClick}
         searchQuery={searchQuery}
+        showSearch={storeConfig.layout?.showSearch !== false}
         onSearchChange={(query) => {
           setSearchQuery(query);
           if (query && currentPage !== 'dept') {
@@ -552,12 +555,14 @@ export default function App() {
       {currentPage === 'home' && (
         <main>
           {/* Hero Slider */}
-          <div style={{ width: '100%', maxWidth: '100vw', margin: '0' }}>
-            <Carousel items={banners.filter(b => b.type === 'Hero')} autoPlayInterval={5000} />
-          </div>
+          {storeConfig.layout?.showHero !== false && (
+            <div style={{ width: '100%', maxWidth: '100vw', margin: '0' }}>
+              <Carousel items={banners.filter(b => b.type === 'Hero')} autoPlayInterval={5000} />
+            </div>
+          )}
 
           {/* New Arrivals Banner */}
-          {banners.filter(b => b.type === 'New Arrivals 1-side').length > 0 && (
+          {storeConfig.layout?.showNewArrivals !== false && banners.filter(b => b.type === 'New Arrivals 1-side').length > 0 && (
             <div className="container" style={{ padding: '16px 16px 0 16px' }}>
               <Carousel items={banners.filter(b => b.type === 'New Arrivals 1-side')} autoPlayInterval={4000} />
             </div>
@@ -607,17 +612,19 @@ export default function App() {
           </div>
 
           {/* Trending Collections */}
-          <div className="container" style={{ paddingBottom: '16px', paddingTop: '16px' }}>
-            <TrendingCollectionsGrid
-              collections={collections}
-              onSelectDept={(dept) => {
-                setSelectedDept(dept);
-                setSelectedSubCat('All Items');
-                setCurrentPage('dept');
-                window.scrollTo(0, 0);
-              }}
-            />
-          </div>
+          {storeConfig.layout?.showTrending !== false && (
+            <div className="container" style={{ paddingBottom: '16px', paddingTop: '16px' }}>
+              <TrendingCollectionsGrid
+                collections={collections}
+                onSelectDept={(dept) => {
+                  setSelectedDept(dept);
+                  setSelectedSubCat('All Items');
+                  setCurrentPage('dept');
+                  window.scrollTo(0, 0);
+                }}
+              />
+            </div>
+          )}
 
           {/* Banner panel (Big wide 2nd) */}
           {banners.filter(b => b.type === 'Summer Blowout Big wide 2nd').length > 0 && (
@@ -797,6 +804,7 @@ export default function App() {
           onUpdateStock={handleUpdateStock}
           onExit={() => setCurrentPage('home')}
           onToast={addToast}
+          storeConfig={storeConfig}
         />
       )}
 

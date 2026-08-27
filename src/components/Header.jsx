@@ -18,6 +18,7 @@ export default function Header({
   deferredPrompt,
   onInstallClick,
   searchQuery,
+  showSearch = true,
   onSearchChange
 }) {
   return (
@@ -98,25 +99,27 @@ export default function Header({
           </div>
 
           {/* Search Bar (Visible on desktop, styled cleanly) */}
-          <div className="hide-on-mobile" style={{ flex: 1, display: 'flex', justifyContent: 'center', padding: '0 16px' }}>
-            <input
-              type="text"
-              placeholder="Search for products, brands and more"
-              value={searchQuery || ''}
-              onChange={(e) => onSearchChange(e.target.value)}
-              style={{
-                width: '100%',
-                maxWidth: '300px',
-                padding: '10px 16px',
-                borderRadius: '8px',
-                border: '1px solid var(--border-color)',
-                backgroundColor: 'var(--bg-main)',
-                color: 'var(--text-main)',
-                fontSize: '14px',
-                outline: 'none'
-              }}
-            />
-          </div>
+          {showSearch && (
+            <div className="hide-on-mobile" style={{ flex: 1, display: 'flex', justifyContent: 'center', padding: '0 16px' }}>
+              <input
+                type="text"
+                placeholder="Search for products, brands and more"
+                value={searchQuery || ''}
+                onChange={(e) => onSearchChange(e.target.value)}
+                style={{
+                  width: '100%',
+                  maxWidth: '300px',
+                  padding: '10px 16px',
+                  borderRadius: '8px',
+                  border: '1px solid var(--border-color)',
+                  backgroundColor: 'var(--bg-main)',
+                  color: 'var(--text-main)',
+                  fontSize: '14px',
+                  outline: 'none'
+                }}
+              />
+            </div>
+          )}
 
           {/* Nav Actions */}
           <div className="nav-actions" style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>

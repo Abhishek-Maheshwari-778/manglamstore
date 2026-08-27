@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { UserPlus, ArrowLeft, Download, Edit, Trash2, Plus, X, QrCode, Package, ShoppingBag } from 'lucide-react';
 import { getStreamableImageUrl, getStreamableVideoUrl, getYoutubeVideoId, getGoogleDriveId } from '../utils/mediaUtils';
+import { uploadImageToImgBB } from '../utils/uploadImage';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell } from 'recharts';
 export default function AdminDashboard({
   orders,
@@ -441,6 +442,59 @@ export default function AdminDashboard({
             </ResponsiveContainer>
           </div>
           
+        </div>
+      )}
+
+      {activeTab === 'inventory' && (
+        <div style={{ background: 'var(--bg-card)', padding: '24px', borderRadius: '12px', border: '1px solid var(--border-color)' }}>
+          <h2 style={{ fontSize: '20px', fontWeight: '800', marginBottom: '20px', color: 'var(--text-main)' }}>Stock Management</h2>
+          <div className="table-responsive">
+            <table className="table" style={{ width: '100%', borderCollapse: 'collapse', color: 'var(--text-main)' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--border-color)', textAlign: 'left' }}>
+                  <th style={{ padding: '12px', color: 'var(--text-muted)' }}>Image</th>
+                  <th style={{ padding: '12px', color: 'var(--text-muted)' }}>Product</th>
+                  <th style={{ padding: '12px', color: 'var(--text-muted)' }}>Stock Count</th>
+                  <th style={{ padding: '12px', color: 'var(--text-muted)' }}>Status</th>
+                  <th style={{ padding: '12px', color: 'var(--text-muted)' }}>Quick Update</th>
+                </tr>
+              </thead>
+              <tbody>
+                {products.map(p => {
+                  const stock = p.stock || 0;
+                  const isLow = stock < 5;
+                  return (
+                    <tr key={p.id} style={{ borderBottom: '1px solid var(--border-color)' }}>
+                      <td style={{ padding: '12px' }}>
+                        <img src={p.image} alt="" style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '4px' }} />
+                      </td>
+                      <td style={{ padding: '12px' }}>
+                        <div style={{ fontWeight: 'bold' }}>{p.title}</div>
+                        <div style={{ fontSize: '12px', color: 'var(--text-dim)' }}>{p.id}</div>
+                      </td>
+                      <td style={{ padding: '12px', fontWeight: 'bold', color: isLow ? 'var(--accent-rose)' : 'inherit' }}>
+                        {stock} Units
+                      </td>
+                      <td style={{ padding: '12px' }}>
+                        {isLow ? (
+                          <span className="badge badge-red">Low Stock</span>
+                        ) : (
+                          <span className="badge badge-green">In Stock</span>
+                        )}
+                      </td>
+                      <td style={{ padding: '12px' }}>
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                          <button className="btn-secondary" style={{ padding: '4px 8px', fontSize: '12px' }} onClick={() => onUpdateStock(p.id, stock - 1)} disabled={stock <= 0}>-1</button>
+                          <button className="btn-secondary" style={{ padding: '4px 8px', fontSize: '12px' }} onClick={() => onUpdateStock(p.id, stock + 1)}>+1</button>
+                          <button className="btn-secondary" style={{ padding: '4px 8px', fontSize: '12px' }} onClick={() => onUpdateStock(p.id, stock + 5)}>+5</button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
@@ -937,6 +991,113 @@ export default function AdminDashboard({
         </div>
       )}
 
+      {activeTab === 'settings' && (
+        <div style={{ background: 'var(--bg-card)', padding: '24px', borderRadius: '12px', border: '1px solid var(--border-color)' }}>
+          <h2 style={{ fontSize: '20px', fontWeight: '800', marginBottom: '20px', color: 'var(--text-main)' }}>Storefront Settings</h2>
+          
+          <div style={{ marginBottom: '24px', borderBottom: '1px solid var(--border-color)', paddingBottom: '24px' }}>
+            <h3 style={{ fontSize: '16px', fontWeight: '800', marginBottom: '16px', color: 'var(--text-main)' }}>Homepage Layout</h3>
+            
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
+                <input 
+                  type="checkbox" 
+                  checked={storeConfig.layout?.showHero !== false} 
+                  onChange={(e) => {
+                    const newConfig = { ...storeConfig, layout: { ...storeConfig.layout, showHero: e.target.checked } };
+                    setStoreConfig(newConfig);
+                  }}
+                  style={{ width: '18px', height: '18px' }}
+                />
+                <span style={{ color: 'var(--text-main)' }}>Show Hero Slider (Top)</span>
+              </label>
+
+              <label style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
+                <input 
+                  type="checkbox" 
+                  checked={storeConfig.layout?.showNewArrivals !== false} 
+                  onChange={(e) => {
+                    const newConfig = { ...storeConfig, layout: { ...storeConfig.layout, showNewArrivals: e.target.checked } };
+                    setStoreConfig(newConfig);
+                  }}
+                  style={{ width: '18px', height: '18px' }}
+                />
+                <span style={{ color: 'var(--text-main)' }}>Show New Arrivals Carousel</span>
+              </label>
+
+              <label style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
+                <input 
+                  type="checkbox" 
+                  checked={storeConfig.layout?.showTrending !== false} 
+                  onChange={(e) => {
+                    const newConfig = { ...storeConfig, layout: { ...storeConfig.layout, showTrending: e.target.checked } };
+                    setStoreConfig(newConfig);
+                  }}
+                  style={{ width: '18px', height: '18px' }}
+                />
+                <span style={{ color: 'var(--text-main)' }}>Show Trending Collections Grid</span>
+              </label>
+
+              <label style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
+                <input 
+                  type="checkbox" 
+                  checked={storeConfig.layout?.showSearch !== false} 
+                  onChange={(e) => {
+                    const newConfig = { ...storeConfig, layout: { ...storeConfig.layout, showSearch: e.target.checked } };
+                    setStoreConfig(newConfig);
+                  }}
+                  style={{ width: '18px', height: '18px' }}
+                />
+                <span style={{ color: 'var(--text-main)' }}>Show Global Search Bar in Header</span>
+              </label>
+            </div>
+            
+            <h3 style={{ fontSize: '16px', fontWeight: '800', marginBottom: '16px', marginTop: '24px', color: 'var(--text-main)' }}>Free Cloud Hosting (ImgBB)</h3>
+            <p style={{ fontSize: '12px', color: 'var(--text-dim)', marginBottom: '12px' }}>Get a free API key from <a href="https://api.imgbb.com/" target="_blank" rel="noreferrer" style={{color: 'var(--accent-gold)'}}>api.imgbb.com</a> to enable direct image uploads.</p>
+            <div style={{ marginBottom: '16px' }}>
+              <input 
+                type="text" 
+                placeholder="Enter ImgBB API Key" 
+                value={storeConfig.imgbbApiKey || ''}
+                onChange={(e) => {
+                  setStoreConfig({ ...storeConfig, imgbbApiKey: e.target.value });
+                }}
+                style={{ width: '100%', maxWidth: '400px', padding: '10px', borderRadius: '4px', border: '1px solid var(--border-color)', background: 'var(--bg-main)', color: 'var(--text-main)' }}
+              />
+            </div>
+            
+            <button 
+              className="btn-primary" 
+              style={{ marginTop: '20px' }}
+              onClick={async () => {
+                // Get token
+                const { auth } = await import('../firebase');
+                const token = await auth.currentUser?.getIdToken();
+                if (!token) return onToast('Please login');
+                
+                try {
+                  const res = await fetch('/api/storedata/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify(storeConfig)
+                  });
+                  if (res.ok) {
+                    onToast('Storefront Layout Saved successfully!');
+                  } else {
+                    onToast('Failed to save layout.');
+                  }
+                } catch (e) {
+                  onToast('Error saving layout.');
+                }
+              }}
+            >
+              Save Layout Changes
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Modals */}
       {showProductModal && (
         <div className="modal-overlay active">
           <div className="modal-box">
@@ -989,8 +1150,31 @@ export default function AdminDashboard({
                       <input type="text" name="title" defaultValue={editingProduct?.title} required style={{ width: '100%', padding: '10px', background: 'var(--bg-card)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: '4px' }} />
                     </div>
                     <div style={{ marginBottom: '14px' }}>
-                      <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-muted)' }}>Main Image URL (Supports Google Drive, YouTube, Direct Links)</label>
-                      <input type="url" name="image" defaultValue={editingProduct?.image} style={{ width: '100%', padding: '10px', background: 'var(--bg-card)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: '4px' }} />
+                      <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-muted)' }}>Main Image URL (Paste Link OR Upload File)</label>
+                      <div style={{ display: 'flex', gap: '8px' }}>
+                        <input type="url" name="image" id="productImageInput" defaultValue={editingProduct?.image} placeholder="https://..." style={{ flex: 1, padding: '10px', background: 'var(--bg-card)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: '4px' }} />
+                        <label className="btn-secondary" style={{ cursor: 'pointer', padding: '10px', fontSize: '12px' }}>
+                          Upload
+                          <input 
+                            type="file" 
+                            accept="image/*" 
+                            style={{ display: 'none' }}
+                            onChange={async (e) => {
+                              const file = e.target.files[0];
+                              if (file) {
+                                try {
+                                  onToast('Uploading image to Free Cloud...');
+                                  const url = await uploadImageToImgBB(file, storeConfig.imgbbApiKey);
+                                  document.getElementById('productImageInput').value = url;
+                                  onToast('Image uploaded successfully!');
+                                } catch (err) {
+                                  onToast(err.message);
+                                }
+                              }
+                            }}
+                          />
+                        </label>
+                      </div>
                     </div>
                     <div style={{ marginBottom: '14px' }}>
                       <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-muted)' }}>Media Gallery (Comma-separated Image URLs)</label>
@@ -1086,8 +1270,31 @@ export default function AdminDashboard({
                   </select>
                 </div>
                 <div style={{ marginBottom: '14px' }}>
-                  <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-muted)' }}>Media URL (Supports Google Drive, YouTube, Direct Links)</label>
-                  <input type="url" name="mediaUrl" defaultValue={editingBanner?.mediaUrl || editingBanner?.image} style={{ width: '100%', padding: '10px', background: 'var(--bg-card)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: '4px' }} required />
+                  <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-muted)' }}>Media URL (Paste Link OR Upload File)</label>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <input type="url" name="mediaUrl" id="bannerImageInput" defaultValue={editingBanner?.mediaUrl || editingBanner?.image} style={{ flex: 1, padding: '10px', background: 'var(--bg-card)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: '4px' }} required />
+                    <label className="btn-secondary" style={{ cursor: 'pointer', padding: '10px', fontSize: '12px' }}>
+                      Upload
+                      <input 
+                        type="file" 
+                        accept="image/*" 
+                        style={{ display: 'none' }}
+                        onChange={async (e) => {
+                          const file = e.target.files[0];
+                          if (file) {
+                            try {
+                              onToast('Uploading image to Free Cloud...');
+                              const url = await uploadImageToImgBB(file, storeConfig.imgbbApiKey);
+                              document.getElementById('bannerImageInput').value = url;
+                              onToast('Image uploaded successfully!');
+                            } catch (err) {
+                              onToast(err.message);
+                            }
+                          }
+                        }}
+                      />
+                    </label>
+                  </div>
                 </div>
                 <div style={{ marginBottom: '20px' }}>
                   <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-muted)' }}>Target Link URL (Optional)</label>
