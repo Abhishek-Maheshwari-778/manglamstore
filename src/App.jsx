@@ -191,7 +191,8 @@ export default function App() {
   const [storeConfig, setStoreConfig] = useState({ 
     themeColor: '#7a004b', 
     shippingFee: 99,
-    layout: { showHero: true, showNewArrivals: true, showTrending: true, showSearch: true }
+    layout: { showHero: true, showNewArrivals: true, showTrending: true, showSearch: true },
+    imgbbApiKey: '09749fecc270e01686fd7a19adf7092e'
   });
 
   useEffect(() => {
