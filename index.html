@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>MANGLAM - A Family Shop | Bilsi Official Store</title>
+  <meta name="description" content="Shop Men's, Ladies & Kid's Casual Wear, Party Wear, Summer & Winter Collections at MANGLAM A Family Shop, Near SBI Bilsi.">
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#7a004b">
+  <link rel="icon" type="image/png" href="/manglam_family_shop.png">
+  <link rel="apple-touch-icon" href="/manglam_family_shop.png">
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="./src/main.jsx"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(err => {
+          console.log('ServiceWorker registration failed: ', err);
+        });
+      });
+    }
+  </script>
+</body>
+</html>

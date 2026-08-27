@@ -1,0 +1,23 @@
+{
+  "name": "Manglam Family Shop",
+  "short_name": "Manglam",
+  "description": "A Family Shop - Bilsi Official Store",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#7a004b",
+  "icons": [
+    {
+      "src": "/manglam_family_shop.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/manglam_family_shop.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
