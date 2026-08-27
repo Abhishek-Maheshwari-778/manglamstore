@@ -12,19 +12,29 @@ export default function CartPage({ cart, onUpdateQty, onRemove, onProceedToCheck
   const progress = Math.min(100, (subtotal / freeShippingThreshold) * 100);
   const remaining = freeShippingThreshold - subtotal;
 
-  const handleApplyCoupon = (e) => {
+  const handleApplyCoupon = async (e) => {
     e.preventDefault();
-    if (couponCode.toUpperCase() === 'BILSI10') {
-      const discount = Math.floor(subtotal * 0.1);
-      setDiscountAmount(discount);
-      setCouponMsg(`✅ 10% Off Applied (-₹${discount})`);
-    } else if (couponCode.toUpperCase() === 'DIWALI50') {
-      const discount = Math.floor(subtotal * 0.15);
-      setDiscountAmount(discount);
-      setCouponMsg(`✅ 15% Festive Discount Applied (-₹${discount})`);
-    } else {
+    if (!couponCode) return;
+    
+    setCouponMsg('Verifying...');
+    try {
+      const res = await fetch('/api/coupons/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code: couponCode, orderValue: subtotal })
+      });
+      const data = await res.json();
+      
+      if (res.ok) {
+        setDiscountAmount(data.discount);
+        setCouponMsg(`✅ ${data.message} (-₹${data.discount})`);
+      } else {
+        setDiscountAmount(0);
+        setCouponMsg(`❌ ${data.message}`);
+      }
+    } catch (error) {
       setDiscountAmount(0);
-      setCouponMsg('❌ Invalid Coupon Code');
+      setCouponMsg('❌ Failed to verify coupon.');
     }
   };
 

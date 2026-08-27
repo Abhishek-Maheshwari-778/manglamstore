@@ -2,6 +2,7 @@ require('dotenv').config();
 const mongoose = require('mongoose');
 const Product = require('./models/Product');
 const StoreData = require('./models/StoreData');
+const Coupon = require('./models/Coupon');
 
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/manglamstore';
 
@@ -36,12 +37,20 @@ const banners = [
   { id: '1', type: 'Hero', imageUrl: 'https://images.unsplash.com/photo-1441984904996-e0b6ba687e04?w=1200' }
 ];
 
+const defaultCoupon = {
+  code: 'DIWALI50',
+  discountPercentage: 50,
+  maxDiscount: 1000,
+  minOrderValue: 500
+};
+
 mongoose.connect(MONGO_URI)
   .then(async () => {
     console.log('Connected to MongoDB. Running complete setup script...');
     
     // Clear old store data
     await StoreData.deleteMany({});
+    await Coupon.deleteMany({});
     
     // Insert new store data
     const storeDataEntries = [];
@@ -52,6 +61,7 @@ mongoose.connect(MONGO_URI)
     banners.forEach(b => storeDataEntries.push({ type: 'banner', data: b }));
 
     await StoreData.insertMany(storeDataEntries);
+    await Coupon.create(defaultCoupon);
     
     console.log('Setup script completed successfully! MongoDB is populated with initial store data.');
     process.exit(0);

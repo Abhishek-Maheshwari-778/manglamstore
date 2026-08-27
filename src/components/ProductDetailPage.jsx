@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ArrowLeft, Heart, ShoppingBag, Zap, ShieldCheck, RefreshCw, Check, Truck } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { ArrowLeft, Heart, ShoppingBag, Zap, ShieldCheck, RefreshCw, Check, Truck, Star, Send } from 'lucide-react';
 import { getYoutubeVideoId, getGoogleDriveId, getStreamableImageUrl, getStreamableVideoUrl } from '../utils/mediaUtils';
 import { COLOR_OPTIONS } from '../data/catalogData';
 
@@ -19,6 +19,25 @@ export default function ProductDetailPage({
   const [selectedColor, setSelectedColor] = useState(product.colors[0] || 'Plum Maroon');
   const [pincode, setPincode] = useState('243633');
   const [deliveryMsg, setDeliveryMsg] = useState('✅ Fast 1-Day Free Express Delivery available for Bilsi (243633)');
+
+  const [reviews, setReviews] = useState([]);
+  const [newReview, setNewReview] = useState({ rating: 5, comment: '' });
+  const [isSubmittingReview, setIsSubmittingReview] = useState(false);
+
+  useEffect(() => {
+    const fetchReviews = async () => {
+      try {
+        const res = await fetch(`/api/reviews/${product.id}`);
+        if (res.ok) {
+          const data = await res.json();
+          setReviews(data);
+        }
+      } catch (err) {
+        console.error('Failed to fetch reviews', err);
+      }
+    };
+    fetchReviews();
+  }, [product.id]);
 
   // Variant Pricing Logic
   const selectedVariant = product.variants?.find(v => v.size === selectedSize && v.color === selectedColor)
@@ -287,6 +306,91 @@ export default function ProductDetailPage({
           />
         </section>
       )}
+
+      {/* Reviews & Ratings Section */}
+      <section style={{ borderTop: '1px solid var(--border-color)', paddingTop: '32px', marginBottom: '32px' }}>
+        <h3 style={{ fontSize: '20px', fontWeight: '800', color: 'var(--text-main)', marginBottom: '20px' }}>
+          Customer Reviews
+        </h3>
+
+        <div style={{ background: 'var(--bg-card)', padding: '24px', borderRadius: '16px', border: '1px solid var(--border-color)', marginBottom: '24px' }}>
+          <h4 style={{ fontSize: '16px', fontWeight: '800', marginBottom: '16px', color: 'var(--text-main)' }}>Write a Review</h4>
+          <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
+            {[1, 2, 3, 4, 5].map(star => (
+              <Star
+                key={star}
+                size={24}
+                fill={newReview.rating >= star ? '#fbbf24' : 'none'}
+                color={newReview.rating >= star ? '#fbbf24' : 'var(--border-color)'}
+                cursor="pointer"
+                onClick={() => setNewReview({ ...newReview, rating: star })}
+              />
+            ))}
+          </div>
+          <textarea
+            value={newReview.comment}
+            onChange={(e) => setNewReview({ ...newReview, comment: e.target.value })}
+            placeholder="What did you like or dislike about this product?"
+            style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid var(--border-color)', background: 'var(--bg-main)', color: 'var(--text-main)', marginBottom: '12px', resize: 'vertical' }}
+            rows="3"
+          />
+          <button
+            className="btn-primary"
+            disabled={isSubmittingReview || !newReview.comment.trim()}
+            onClick={async () => {
+              // Get current user auth token via Firebase to submit
+              try {
+                setIsSubmittingReview(true);
+                const { auth } = await import('../firebase');
+                if (!auth.currentUser) {
+                  alert('Please log in to submit a review.');
+                  setIsSubmittingReview(false);
+                  return;
+                }
+                const token = await auth.currentUser.getIdToken();
+                const res = await fetch('/api/reviews', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                  body: JSON.stringify({ productId: product.id, rating: newReview.rating, comment: newReview.comment })
+                });
+                if (res.ok) {
+                  const savedReview = await res.json();
+                  setReviews([savedReview, ...reviews]);
+                  setNewReview({ rating: 5, comment: '' });
+                  alert('Review submitted successfully!');
+                }
+              } catch (err) {
+                console.error(err);
+                alert('Failed to submit review.');
+              }
+              setIsSubmittingReview(false);
+            }}
+          >
+            <Send size={16} /> Submit Review
+          </button>
+        </div>
+
+        {reviews.length === 0 ? (
+          <p style={{ color: 'var(--text-muted)' }}>No reviews yet. Be the first to review this product!</p>
+        ) : (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            {reviews.map(review => (
+              <div key={review._id} style={{ background: 'var(--bg-card)', padding: '16px', borderRadius: '12px', border: '1px solid var(--border-color)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                  <div style={{ fontWeight: '800', color: 'var(--text-main)' }}>{review.userName}</div>
+                  <div style={{ fontSize: '12px', color: 'var(--text-dim)' }}>
+                    {new Date(review.createdAt).toLocaleDateString()}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: '2px', marginBottom: '8px' }}>
+                  {[...Array(review.rating)].map((_, i) => <Star key={i} size={14} fill="#fbbf24" color="#fbbf24" />)}
+                </div>
+                <p style={{ color: 'var(--text-main)', fontSize: '14px', lineHeight: '1.5' }}>{review.comment}</p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* Recommended Products ("YOU MAY ALSO LIKE") */}
       {relatedProducts.length > 0 && (

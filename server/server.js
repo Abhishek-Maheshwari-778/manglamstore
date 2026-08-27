@@ -13,6 +13,8 @@ app.use(express.json());
 
 const { verifyToken, verifyAdminOrEmployee } = require('./middleware/auth');
 const StoreData = require('./models/StoreData');
+const Coupon = require('./models/Coupon');
+const Review = require('./models/Review');
 
 // Replace with your MongoDB URI, or use a local one for development
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/manglamstore';
@@ -167,6 +169,61 @@ app.get('/api/storedata/:type', async (req, res) => {
   try {
     const data = await StoreData.find({ type: req.params.type });
     res.json(data.map(d => d.data));
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Validate Coupon
+app.post('/api/coupons/validate', async (req, res) => {
+  try {
+    const { code, orderValue } = req.body;
+    const coupon = await Coupon.findOne({ code: code.toUpperCase(), isActive: true });
+    
+    if (!coupon) {
+      return res.status(404).json({ message: 'Invalid or expired coupon code.' });
+    }
+    if (coupon.expiryDate && new Date() > new Date(coupon.expiryDate)) {
+      return res.status(400).json({ message: 'This coupon has expired.' });
+    }
+    if (orderValue < coupon.minOrderValue) {
+      return res.status(400).json({ message: `Minimum order value for this coupon is ₹${coupon.minOrderValue}.` });
+    }
+
+    let discount = (orderValue * coupon.discountPercentage) / 100;
+    if (coupon.maxDiscount && discount > coupon.maxDiscount) {
+      discount = coupon.maxDiscount;
+    }
+
+    res.json({ discount, message: 'Coupon applied successfully!' });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// GET Reviews for a Product
+app.get('/api/reviews/:productId', async (req, res) => {
+  try {
+    const reviews = await Review.find({ productRef: req.params.productId }).sort({ createdAt: -1 });
+    res.json(reviews);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// POST a New Review
+app.post('/api/reviews', verifyToken, async (req, res) => {
+  try {
+    const { productId, rating, comment } = req.body;
+    const review = new Review({
+      productRef: productId,
+      userRef: req.user._id,
+      userName: req.user.name || 'Anonymous User',
+      rating,
+      comment
+    });
+    await review.save();
+    res.status(201).json(review);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

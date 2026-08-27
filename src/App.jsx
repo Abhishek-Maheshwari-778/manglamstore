@@ -115,6 +115,7 @@ export default function App() {
   const [cart, setCart] = useState([]);
   const [wishlist, setWishlist] = useState([]);
   const [shopCategories, setShopCategories] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -280,13 +281,21 @@ export default function App() {
 
   // Filter & Sort Logic
   const filteredProducts = products.filter((p) => {
-    if (selectedDept !== 'ALL' && p.department !== selectedDept) return false;
-    if (selectedWearType !== 'All Types' && p.wearType !== selectedWearType) return false;
-    if (selectedSubCat !== 'All Items' && p.subCategory !== selectedSubCat) return false;
-    if (selectedSeason !== 'all' && p.season !== selectedSeason) return false;
-    if (selectedSize && !p.sizes.includes(selectedSize)) return false;
-    if (selectedColor && !p.colors.includes(selectedColor)) return false;
-    if (p.price > maxPrice) return false;
+    if (searchQuery) {
+      const q = searchQuery.toLowerCase();
+      const matchTitle = p.title?.toLowerCase().includes(q);
+      const matchDesc = p.description?.toLowerCase().includes(q);
+      const matchDept = p.department?.toLowerCase().includes(q);
+      if (!matchTitle && !matchDesc && !matchDept) return false;
+    } else {
+      if (selectedDept !== 'ALL' && p.department !== selectedDept) return false;
+      if (selectedWearType !== 'All Types' && p.wearType !== selectedWearType) return false;
+      if (selectedSubCat !== 'All Items' && p.subCategory !== selectedSubCat) return false;
+      if (selectedSeason !== 'all' && p.season !== selectedSeason) return false;
+      if (selectedSize && !p.sizes.includes(selectedSize)) return false;
+      if (selectedColor && !p.colors.includes(selectedColor)) return false;
+      if (p.price > maxPrice) return false;
+    }
     return true;
   }).sort((a, b) => {
     if (sortBy === 'price-low') return a.price - b.price;
@@ -485,6 +494,13 @@ export default function App() {
         banners={banners}
         deferredPrompt={deferredPrompt}
         onInstallClick={handleInstallClick}
+        searchQuery={searchQuery}
+        onSearchChange={(query) => {
+          setSearchQuery(query);
+          if (query && currentPage !== 'dept') {
+            setCurrentPage('dept'); // Switch to product listing page when searching
+          }
+        }}
       />
 
       {/* PAGE 1: CATEGORIES PAGE ROUTE */}
