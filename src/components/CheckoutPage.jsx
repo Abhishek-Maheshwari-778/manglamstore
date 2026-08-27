@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Lock, ShieldCheck, CreditCard, Banknote, MapPin } from 'lucide-react';
 import { STORE_DETAILS } from '../data/catalogData';
+import RazorpayMock from './RazorpayMock';
 
 export default function CheckoutPage({ cart, discountAmount = 0, storeConfig, currentUser, setCurrentUser, onPaymentSuccess, onBack }) {
   const [address, setAddress] = useState(currentUser?.address || '');
@@ -12,13 +13,20 @@ export default function CheckoutPage({ cart, discountAmount = 0, storeConfig, cu
   const shipping = total >= 1999 ? 0 : (storeConfig?.shippingFee || 99);
   const finalTotal = total + shipping;
 
+  const [showRazorpay, setShowRazorpay] = useState(false);
+
   const handlePay = (e) => {
     e.preventDefault();
     if (!address.trim() || !pincode.trim()) {
       alert('Please fill in your Delivery Address and Pincode before proceeding to payment.');
       return;
     }
-    onPaymentSuccess(paymentMethod, `${address} (Pincode: ${pincode})`, finalTotal);
+    
+    if (paymentMethod === 'cod') {
+      onPaymentSuccess('cod', `${address} (Pincode: ${pincode})`, finalTotal);
+    } else {
+      setShowRazorpay(true);
+    }
   };
 
   const handleSaveAddress = () => {
@@ -165,6 +173,17 @@ export default function CheckoutPage({ cart, discountAmount = 0, storeConfig, cu
         </div>
 
       </div>
+      
+      {showRazorpay && (
+        <RazorpayMock 
+          amount={finalTotal}
+          onClose={() => setShowRazorpay(false)}
+          onPaymentSuccess={(transactionId) => {
+            setShowRazorpay(false);
+            onPaymentSuccess(paymentMethod, `${address} (Pincode: ${pincode})`, finalTotal, transactionId);
+          }}
+        />
+      )}
     </div>
   );
 }

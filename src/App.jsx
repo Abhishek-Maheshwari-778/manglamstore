@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import Header from './components/Header';
 import MobileBottomNav from './components/MobileBottomNav';
 import ShopByCategory from './components/ShopByCategory';
@@ -80,6 +81,23 @@ export default function App() {
           const mappedOrders = orderData.map(o => ({ ...o, id: o._id }));
           setOrders(mappedOrders);
         }
+
+        // Fetch Store Data
+        const fetchStoreData = async (type, setter) => {
+          const res = await fetch(`/api/storedata/${type}`);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.length > 0) setter(data);
+          }
+        };
+
+        await Promise.all([
+          fetchStoreData('banner', setBanners),
+          fetchStoreData('offer', setOffers),
+          fetchStoreData('category', setCategories),
+          fetchStoreData('collection', setCollections)
+        ]);
+
       } catch (error) {
         console.error('Error fetching data from API:', error);
       }
@@ -87,57 +105,25 @@ export default function App() {
     fetchData();
   }, []);
 
-  const [employees, setEmployees] = useState(() => {
-    const saved = localStorage.getItem('manglam_employees');
-    return saved ? JSON.parse(saved) : INITIAL_EMPLOYEES;
-  });
+  const [employees, setEmployees] = useState([]);
+  const [complaints, setComplaints] = useState([]);
+  const [banners, setBanners] = useState([]);
+  const [offers, setOffers] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [collections, setCollections] = useState([]);
+  const [sizes, setSizes] = useState(["S", "M", "L", "XL", "XXL", "28", "30", "32", "34", "36", "2-3Y", "4-5Y", "6-7Y", "8-9Y", "10-12Y"]);
+  const [cart, setCart] = useState([]);
+  const [wishlist, setWishlist] = useState([]);
+  const [shopCategories, setShopCategories] = useState([]);
 
-  const [complaints, setComplaints] = useState(() => {
-    const saved = localStorage.getItem('manglam_complaints');
-    return saved ? JSON.parse(saved) : INITIAL_COMPLAINTS;
-  });
+  const navigate = useNavigate();
+  const location = useLocation();
+  const rawPath = location.pathname.substring(1);
+  const currentPage = rawPath || 'home';
+  const setCurrentPage = (page) => {
+    navigate(page === 'home' ? '/' : `/${page}`);
+  };
 
-  const [banners, setBanners] = useState(() => {
-    const saved = localStorage.getItem('manglam_banners');
-    return saved ? JSON.parse(saved) : INITIAL_BANNERS;
-  });
-
-  const [offers, setOffers] = useState(() => {
-    const saved = localStorage.getItem('manglam_offers');
-    return saved ? JSON.parse(saved) : EVENTS_AND_OFFERS;
-  });
-
-  const [categories, setCategories] = useState(() => {
-    const saved = localStorage.getItem('manglam_categories');
-    return saved ? JSON.parse(saved) : INITIAL_CATEGORIES;
-  });
-
-  const [collections, setCollections] = useState(() => {
-    const saved = localStorage.getItem('manglam_collections');
-    return saved ? JSON.parse(saved) : TRENDING_COLLECTIONS;
-  });
-
-  const [sizes, setSizes] = useState(() => {
-    const saved = localStorage.getItem('manglam_sizes');
-    return saved ? JSON.parse(saved) : ["S", "M", "L", "XL", "XXL", "28", "30", "32", "34", "36", "2-3Y", "4-5Y", "6-7Y", "8-9Y", "10-12Y"];
-  });
-
-  const [cart, setCart] = useState(() => {
-    const saved = localStorage.getItem('manglam_cart');
-    return saved ? JSON.parse(saved) : [];
-  });
-
-  const [wishlist, setWishlist] = useState(() => {
-    const saved = localStorage.getItem('manglam_wishlist');
-    return saved ? JSON.parse(saved) : [];
-  });
-
-  const [shopCategories, setShopCategories] = useState(() => {
-    const saved = localStorage.getItem('manglam_shop_categories');
-    return saved ? JSON.parse(saved) : SHOP_BY_CATEGORY;
-  });
-
-  const [currentPage, setCurrentPage] = useState('home');
   const [selectedProduct, setSelectedProduct] = useState(null);
   
   const [currentUser, setCurrentUser] = useState(() => {
@@ -185,28 +171,18 @@ export default function App() {
               address: dbUser.address
             };
             setCurrentUser(userObj);
-            localStorage.setItem('manglam_user', JSON.stringify(userObj));
           }
         } catch (error) {
           console.error("Failed to sync user with backend:", error);
         }
       } else {
         setCurrentUser(null);
-        localStorage.removeItem('manglam_user');
       }
     });
 
     return () => unsubscribe();
   }, []);
 
-  // Sync to local storage manually if changed from within the app (e.g. mock updates)
-  useEffect(() => {
-    if (currentUser) {
-      localStorage.setItem('manglam_user', JSON.stringify(currentUser));
-    } else {
-      localStorage.removeItem('manglam_user');
-    }
-  }, [currentUser]);
 
   const [storeConfig, setStoreConfig] = useState(() => {
     const saved = localStorage.getItem('manglam_storeConfig');
@@ -257,39 +233,42 @@ export default function App() {
     }
   };
 
-  // Persistence (Removed products and orders from localStorage sync)
+  // Sync Cart and Wishlist to MongoDB whenever they change
   useEffect(() => {
-    localStorage.setItem('manglam_employees', JSON.stringify(employees));
-    localStorage.setItem('manglam_complaints', JSON.stringify(complaints));
-    localStorage.setItem('manglam_banners', JSON.stringify(banners));
-    localStorage.setItem('manglam_offers', JSON.stringify(offers));
-    localStorage.setItem('manglam_cart', JSON.stringify(cart));
-    localStorage.setItem('manglam_wishlist', JSON.stringify(wishlist));
-    localStorage.setItem('manglam_collections', JSON.stringify(collections));
-    localStorage.setItem('manglam_shop_categories', JSON.stringify(shopCategories));
-  }, [employees, complaints, banners, offers, cart, wishlist, collections, shopCategories]);
-
-  // Real-Time Cross-Tab Sync
-  useEffect(() => {
-    const handleStorageChange = (e) => {
+    const syncCart = async () => {
+      if (!currentUser || cart.length === 0) return;
       try {
-        if (e.key === 'manglam_products' && e.newValue) setProducts(JSON.parse(e.newValue));
-        if (e.key === 'manglam_orders' && e.newValue) setOrders(JSON.parse(e.newValue));
-        if (e.key === 'manglam_employees' && e.newValue) setEmployees(JSON.parse(e.newValue));
-        if (e.key === 'manglam_complaints' && e.newValue) setComplaints(JSON.parse(e.newValue));
-        if (e.key === 'manglam_banners' && e.newValue) setBanners(JSON.parse(e.newValue));
-        if (e.key === 'manglam_offers' && e.newValue) setOffers(JSON.parse(e.newValue));
-        if (e.key === 'manglam_cart' && e.newValue) setCart(JSON.parse(e.newValue));
-        if (e.key === 'manglam_wishlist' && e.newValue) setWishlist(JSON.parse(e.newValue));
-        if (e.key === 'manglam_collections' && e.newValue) setCollections(JSON.parse(e.newValue));
-        if (e.key === 'manglam_shop_categories' && e.newValue) setShopCategories(JSON.parse(e.newValue));
-      } catch (err) {
-        console.error("Failed to sync storage:", err);
-      }
+        const token = await auth.currentUser?.getIdToken();
+        if (token) {
+          await fetch('/api/users/cart', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({ cart })
+          });
+        }
+      } catch (e) { console.error("Failed to sync cart", e); }
     };
-    window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
-  }, []);
+    syncCart();
+  }, [cart, currentUser]);
+
+  useEffect(() => {
+    const syncWishlist = async () => {
+      if (!currentUser || wishlist.length === 0) return;
+      try {
+        const token = await auth.currentUser?.getIdToken();
+        if (token) {
+          await fetch('/api/users/wishlist', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+            body: JSON.stringify({ wishlist: wishlist.map(p => p.id || p) })
+          });
+        }
+      } catch (e) { console.error("Failed to sync wishlist", e); }
+    };
+    syncWishlist();
+  }, [wishlist, currentUser]);
+
+
 
   const addToast = (msg) => {
     const id = Date.now();

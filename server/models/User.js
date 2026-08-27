@@ -7,7 +7,14 @@ const userSchema = new mongoose.Schema({
   name: { type: String },
   role: { type: String, default: 'customer' }, // admin, employee, customer
   address: { type: String },
-  orders: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Order' }] // Customer History
+  orders: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Order' }], // Customer History
+  wishlist: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Product' }],
+  cart: [{
+    product: { type: mongoose.Schema.Types.ObjectId, ref: 'Product' },
+    qty: { type: Number, default: 1 },
+    selectedSize: { type: String },
+    selectedColor: { type: String }
+  }]
 }, {
   timestamps: true
 });

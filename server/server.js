@@ -11,6 +11,9 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+const { verifyToken, verifyAdminOrEmployee } = require('./middleware/auth');
+const StoreData = require('./models/StoreData');
+
 // Replace with your MongoDB URI, or use a local one for development
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/manglamstore';
 
@@ -32,7 +35,7 @@ app.get('/api/products', async (req, res) => {
 });
 
 // Admin/Employee: Add a new product
-app.post('/api/products', async (req, res) => {
+app.post('/api/products', verifyAdminOrEmployee, async (req, res) => {
   try {
     const newProduct = new Product(req.body);
     const savedProduct = await newProduct.save();
@@ -43,7 +46,7 @@ app.post('/api/products', async (req, res) => {
 });
 
 // Admin/Employee: Update product (e.g. stock)
-app.put('/api/products/:id', async (req, res) => {
+app.put('/api/products/:id', verifyAdminOrEmployee, async (req, res) => {
   try {
     const updatedProduct = await Product.findByIdAndUpdate(req.params.id, req.body, { new: true });
     res.json(updatedProduct);
@@ -53,7 +56,7 @@ app.put('/api/products/:id', async (req, res) => {
 });
 
 // Admin: Delete product
-app.delete('/api/products/:id', async (req, res) => {
+app.delete('/api/products/:id', verifyAdminOrEmployee, async (req, res) => {
   try {
     await Product.findByIdAndDelete(req.params.id);
     res.json({ message: 'Product deleted' });
@@ -97,7 +100,7 @@ app.post('/api/orders', async (req, res) => {
 });
 
 // Admin/Employee: Get all orders
-app.get('/api/orders', async (req, res) => {
+app.get('/api/orders', verifyAdminOrEmployee, async (req, res) => {
   try {
     const orders = await Order.find().sort({ createdAt: -1 });
     res.json(orders);
@@ -107,7 +110,7 @@ app.get('/api/orders', async (req, res) => {
 });
 
 // Customer: Get specific user's orders (Order History)
-app.get('/api/orders/user/:userId', async (req, res) => {
+app.get('/api/orders/user/:userId', verifyToken, async (req, res) => {
   try {
     const orders = await Order.find({ customerRef: req.params.userId }).sort({ createdAt: -1 });
     res.json(orders);
@@ -117,7 +120,7 @@ app.get('/api/orders/user/:userId', async (req, res) => {
 });
 
 // Admin/Employee: Update order status
-app.put('/api/orders/:id', async (req, res) => {
+app.put('/api/orders/:id', verifyAdminOrEmployee, async (req, res) => {
   try {
     const updatedOrder = await Order.findByIdAndUpdate(
       req.params.id, 
@@ -159,5 +162,45 @@ app.post('/api/users/sync', async (req, res) => {
 });
 
 
+// Fetch all store data (Banners, Collections, etc.)
+app.get('/api/storedata/:type', async (req, res) => {
+  try {
+    const data = await StoreData.find({ type: req.params.type });
+    res.json(data.map(d => d.data));
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Update User Cart
+app.put('/api/users/cart', verifyToken, async (req, res) => {
+  try {
+    await User.findOneAndUpdate(
+      { firebaseUid: req.user.uid }, 
+      { cart: req.body.cart }
+    );
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Update User Wishlist
+app.put('/api/users/wishlist', verifyToken, async (req, res) => {
+  try {
+    await User.findOneAndUpdate(
+      { firebaseUid: req.user.uid }, 
+      { wishlist: req.body.wishlist }
+    );
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+});
+
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+if (process.env.NODE_ENV !== 'production') {
+  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+}
+
+module.exports = app;
