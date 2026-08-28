@@ -26,24 +26,9 @@ import CustomerDashboard from './components/CustomerDashboard';
 import { auth } from './firebase';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 
-import { SAMPLE_PRODUCTS, INITIAL_ORDERS, INITIAL_EMPLOYEES, STORE_DETAILS, INITIAL_COMPLAINTS, INITIAL_BANNERS, INITIAL_CATEGORIES, EVENTS_AND_OFFERS, TRENDING_COLLECTIONS, SHOP_BY_CATEGORY, SUB_CATEGORIES } from './data/catalogData';
+import { STORE_DETAILS, SUB_CATEGORIES } from './data/catalogData';
 
 export default function App() {
-  // Hydrate & Verify Data Version cleanly without window.location.reload()
-  useEffect(() => {
-    try {
-      const version = localStorage.getItem('manglam_data_version');
-      if (version !== 'v2.1') {
-        const preserveKeys = ['manglam_theme'];
-        const currentTheme = localStorage.getItem('manglam_theme');
-        localStorage.clear();
-        if (currentTheme) localStorage.setItem('manglam_theme', currentTheme);
-        localStorage.setItem('manglam_data_version', 'v2.1');
-      }
-    } catch (e) {
-      console.warn('Storage check exception:', e);
-    }
-  }, []);
 
   // Theme State (Dark / Light Mode)
   const [theme, setTheme] = useState(() => {
