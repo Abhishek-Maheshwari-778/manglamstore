@@ -167,7 +167,7 @@ app.post('/api/users/sync', verifyToken, async (req, res) => {
     
     // SECURITY: Enforce roles on the backend so clients cannot spoof admin privileges
     let roleOverride = null;
-    if (email === 'mangalamclothingstore@gmail.com' || email === '9837067092@manglamstore.com') roleOverride = 'admin';
+    if (email === 'mangalamclothingstore@gmail.com' || email === '9837067092@manglamstore.com' || email === 'abhishekmaheshwari872@gmail.com') roleOverride = 'admin';
     else if (email === 'abhiprojectscraft@gmail.com' || email === '9758976224@manglamstore.com') roleOverride = 'employee';
 
     let user = await User.findOne({ firebaseUid });
