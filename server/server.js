@@ -19,9 +19,25 @@ const Review = require('./models/Review');
 // Replace with your MongoDB URI, or use a local one for development
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/manglamstore';
 
-mongoose.connect(MONGO_URI)
-  .then(() => console.log('Connected to MongoDB'))
-  .catch(err => console.error('MongoDB connection error:', err));
+// Connect to MongoDB with automatic fallback to in-memory server for local dev
+const connectDB = async () => {
+  try {
+    await mongoose.connect(MONGO_URI);
+    console.log('Connected to MongoDB');
+  } catch (err) {
+    console.error('Local MongoDB connection failed. Starting temporary In-Memory Database for local development...');
+    try {
+      const { MongoMemoryServer } = require('mongodb-memory-server');
+      const mongoServer = await MongoMemoryServer.create();
+      const uri = mongoServer.getUri();
+      await mongoose.connect(uri);
+      console.log('Successfully connected to In-Memory MongoDB (Data will reset on server restart)');
+    } catch (memErr) {
+      console.error('Failed to start In-Memory MongoDB:', memErr);
+    }
+  }
+};
+connectDB();
 
 
 // --- PRODUCT ROUTES ---
