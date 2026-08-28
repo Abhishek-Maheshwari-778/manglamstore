@@ -7,12 +7,13 @@ import { getAuth } from "firebase/auth";
 // 3. Click the Web icon (</>) to create a new web app
 // 4. Register the app and copy the config object below
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "mangalamclothingstore-3cafa.firebaseapp.com",
-  projectId: "mangalamclothingstore-3cafa",
-  storageBucket: "mangalamclothingstore-3cafa.firebasestorage.app",
-  messagingSenderId: "501546988630", 
-  appId: "YOUR_APP_ID"
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID, 
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID
 };
 
 const app = initializeApp(firebaseConfig);

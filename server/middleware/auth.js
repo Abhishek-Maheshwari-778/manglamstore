@@ -1,15 +1,16 @@
-const admin = require('firebase-admin');
+const { initializeApp, cert } = require('firebase-admin/app');
+const { getAuth } = require('firebase-admin/auth');
 const User = require('../models/User');
 
 // Initialize Firebase Admin 
 try {
   const serviceAccount = require('../serviceAccountKey.js');
-  admin.initializeApp({
-    credential: admin.credential.cert(serviceAccount)
+  initializeApp({
+    credential: cert(serviceAccount)
   });
   console.log("Firebase Admin Initialized Successfully");
 } catch (error) {
-  console.warn("⚠️ Warning: Could not initialize Firebase Admin. Please add serviceAccountKey.js to the server/ directory.");
+  console.warn("⚠️ Warning: Could not initialize Firebase Admin. Please add serviceAccountKey.js to the server/ directory.", error.message);
 }
 
 const verifyToken = async (req, res, next) => {
@@ -24,7 +25,7 @@ const verifyToken = async (req, res, next) => {
     // Verify token with Firebase Admin
     let decodedToken;
     try {
-      decodedToken = await admin.auth().verifyIdToken(idToken);
+      decodedToken = await getAuth().verifyIdToken(idToken);
     } catch (firebaseErr) {
       // Fallback for development if the service account key isn't provided yet
       // In a strict production environment, we should reject here.

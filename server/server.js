@@ -3,6 +3,8 @@ const express = require('express');
 const mongoose = require('mongoose');
 const cors = require('cors');
 
+
+
 const Product = require('./models/Product');
 const Order = require('./models/Order');
 const User = require('./models/User');
@@ -18,6 +20,7 @@ const Review = require('./models/Review');
 
 // Replace with your MongoDB URI, or use a local one for development
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/manglamstore';
+mongoose.set('bufferCommands', false);
 
 // Connect to MongoDB with automatic fallback to in-memory server for local dev
 const connectDB = async () => {
@@ -44,8 +47,10 @@ connectDB();
 
 // Get all products (live for customers)
 app.get('/api/products', async (req, res) => {
+  console.log('GET /api/products hit. Mongoose readyState:', mongoose.connection.readyState);
   try {
     const products = await Product.find().sort({ createdAt: -1 });
+    console.log(`Found ${products.length} products`);
     res.json(products);
   } catch (error) {
     res.status(500).json({ message: error.message });
