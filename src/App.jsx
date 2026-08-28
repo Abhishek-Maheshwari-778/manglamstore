@@ -118,10 +118,6 @@ export default function App() {
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (user) {
-        let role = 'customer';
-        if (user.email === 'mangalamclothingstore@gmail.com') role = 'admin';
-        else if (user.email === 'abhiprojectscraft@gmail.com') role = 'employee';
-        
         let localData = {};
         try {
           const savedData = JSON.parse(localStorage.getItem('manglam_users_data') || '{}');
@@ -133,7 +129,6 @@ export default function App() {
           email: user.email,
           phone: user.phoneNumber || localData.phone || '',
           name: user.displayName || 'User',
-          role: role,
           address: localData.address || ''
         };
 
@@ -161,7 +156,7 @@ export default function App() {
             setCurrentUser(userObj);
 
             // Fetch orders for this user (or all if admin/employee)
-            if (role === 'admin' || role === 'employee') {
+            if (dbUser.role === 'admin' || dbUser.role === 'employee') {
               const allOrdersRes = await fetch('/api/orders', {
                 headers: { 'Authorization': `Bearer ${token}` }
               });
@@ -486,7 +481,15 @@ export default function App() {
         wishlistCount={wishlist.length}
         onOpenCart={() => setCurrentPage('cart')}
         onOpenWishlist={() => setCurrentPage('wishlist')}
-        onOpenAuth={() => currentUser ? setCurrentPage('customer') : setShowAuthModal(true)}
+        onOpenAuth={() => {
+          if (currentUser) {
+            if (currentUser.role === 'admin') setCurrentPage('admin');
+            else if (currentUser.role === 'employee') setCurrentPage('employee');
+            else setCurrentPage('customer');
+          } else {
+            setShowAuthModal(true);
+          }
+        }}
         currentUser={currentUser}
         onLogout={async () => { await signOut(auth); addToast('Logged out successfully'); setCurrentPage('home'); }}
         onSelectDepartment={(dept) => {
@@ -930,7 +933,15 @@ export default function App() {
           setCurrentPage('home');
         }}
         onOpenCart={() => setCurrentPage('cart')}
-        onOpenAuth={() => currentUser ? setCurrentPage('customer') : setShowAuthModal(true)}
+        onOpenAuth={() => {
+          if (currentUser) {
+            if (currentUser.role === 'admin') setCurrentPage('admin');
+            else if (currentUser.role === 'employee') setCurrentPage('employee');
+            else setCurrentPage('customer');
+          } else {
+            setShowAuthModal(true);
+          }
+        }}
         currentUser={currentUser}
         activeTab={currentPage}
       />

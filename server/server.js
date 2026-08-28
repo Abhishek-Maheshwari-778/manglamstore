@@ -166,21 +166,23 @@ app.post('/api/users/sync', verifyToken, async (req, res) => {
     const firebaseUid = req.user.uid;
     
     // SECURITY: Enforce roles on the backend so clients cannot spoof admin privileges
-    let role = 'customer';
-    if (email === 'mangalamclothingstore@gmail.com') role = 'admin';
-    else if (email === 'abhiprojectscraft@gmail.com') role = 'employee';
+    let roleOverride = null;
+    if (email === 'mangalamclothingstore@gmail.com' || email === '9837067092@manglamstore.com') roleOverride = 'admin';
+    else if (email === 'abhiprojectscraft@gmail.com' || email === '9758976224@manglamstore.com') roleOverride = 'employee';
 
     let user = await User.findOne({ firebaseUid });
     if (!user) {
       // Create new user
-      user = new User({ firebaseUid, email, name, phone, address, role });
+      user = new User({ firebaseUid, email, name, phone, address, role: roleOverride || 'customer' });
       await user.save();
     } else {
       // Update if needed (optional)
       user.name = name || user.name;
       user.phone = phone || user.phone;
       user.address = address || user.address;
-      user.role = role || user.role;
+      if (roleOverride) {
+        user.role = roleOverride;
+      }
       await user.save();
     }
     
