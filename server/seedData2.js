@@ -8,14 +8,20 @@ const Order = require('./models/Order');
 
 const seedData = async () => {
   try {
-    // 1. Initialize Firebase Admin
-    const serviceAccount = require('./serviceAccountKey.js');
-    initializeApp({ credential: cert(serviceAccount) });
-    console.log("Firebase Admin Initialized");
+    // 1. Initialize Firebase Admin if not already initialized
+    try {
+      getAuth();
+    } catch (e) {
+      const serviceAccount = require('./serviceAccountKey.js');
+      initializeApp({ credential: cert(serviceAccount) });
+      console.log("Firebase Admin Initialized in Seeder");
+    }
 
-    // 2. Connect to MongoDB
-    await mongoose.connect(process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/manglamstore');
-    console.log('Connected to MongoDB');
+    // 2. Connect to MongoDB if not already connected
+    if (mongoose.connection.readyState === 0) {
+      await mongoose.connect(process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/manglamstore');
+      console.log('Connected to MongoDB in Seeder');
+    }
 
     // 3. Define Users
     const usersData = [
@@ -314,12 +320,16 @@ const seedData = async () => {
     await Order.insertMany(newOrders);
     console.log(`Inserted ${newOrders.length} specific orders.`);
 
-    console.log("✅ Seed Data 2 Complete!");
-    process.exit(0);
+    console.log('✅ Seed Data 2 Complete!');
   } catch (error) {
-    console.error("Error seeding data:", error);
-    process.exit(1);
+    console.error('Error seeding data:', error);
+    throw error;
   }
 };
 
-seedData();
+module.exports = { seedData };
+
+// If run directly, execute the function
+if (require.main === module) {
+  seedData();
+}

@@ -4,13 +4,21 @@ const User = require('../models/User');
 
 // Initialize Firebase Admin 
 try {
-  const serviceAccount = require('../serviceAccountKey.js');
+  let serviceAccount;
+  if (process.env.FIREBASE_SERVICE_ACCOUNT) {
+    // For Vercel production: parse from Environment Variable
+    serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+  } else {
+    // For local development: read from file
+    serviceAccount = require('../serviceAccountKey.js');
+  }
+  
   initializeApp({
     credential: cert(serviceAccount)
   });
   console.log("Firebase Admin Initialized Successfully");
 } catch (error) {
-  console.warn("⚠️ Warning: Could not initialize Firebase Admin. Please add serviceAccountKey.js to the server/ directory.", error.message);
+  console.warn("⚠️ Warning: Could not initialize Firebase Admin. Please add FIREBASE_SERVICE_ACCOUNT to Vercel env, or serviceAccountKey.js to the server/ directory.", error.message);
 }
 
 const verifyToken = async (req, res, next) => {

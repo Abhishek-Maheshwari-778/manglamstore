@@ -18,8 +18,9 @@ const StoreData = require('./models/StoreData');
 const Coupon = require('./models/Coupon');
 const Review = require('./models/Review');
 
-// Replace with your MongoDB URI, or use a local one for development
-const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/manglamstore';
+// Prioritize environment variable for Vercel. 
+// If empty, use an invalid string locally to trigger the in-memory fallback.
+const MONGO_URI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27099/force_fail';
 mongoose.set('bufferCommands', false);
 
 // Connect to MongoDB with automatic fallback to in-memory server for local dev
@@ -27,7 +28,20 @@ const connectDB = async () => {
   try {
     await mongoose.connect(MONGO_URI);
     console.log('Connected to MongoDB');
-  } catch (err) {
+    
+    // Auto-seed if database is empty (e.g. In-Memory DB)
+    const count = await Product.countDocuments();
+    if (count === 0) {
+      console.log('Database is empty. Running seeder...');
+      try {
+        const { seedData } = require('./seedData2');
+        await seedData();
+        console.log('Auto-seeding complete.');
+      } catch (err) {
+        console.error('Auto-seeding failed:', err);
+      }
+    }
+  } catch (error) {
     console.error('Local MongoDB connection failed. Starting temporary In-Memory Database for local development...');
     try {
       const { MongoMemoryServer } = require('mongodb-memory-server');
@@ -35,6 +49,19 @@ const connectDB = async () => {
       const uri = mongoServer.getUri();
       await mongoose.connect(uri);
       console.log('Successfully connected to In-Memory MongoDB (Data will reset on server restart)');
+      
+      // Auto-seed for In-Memory DB
+      const count = await Product.countDocuments();
+      if (count === 0) {
+        console.log('In-Memory Database is empty. Running seeder...');
+        try {
+          const { seedData } = require('./seedData2');
+          await seedData();
+          console.log('Auto-seeding complete for In-Memory DB.');
+        } catch (err) {
+          console.error('Auto-seeding failed for In-Memory DB:', err);
+        }
+      }
     } catch (memErr) {
       console.error('Failed to start In-Memory MongoDB:', memErr);
     }

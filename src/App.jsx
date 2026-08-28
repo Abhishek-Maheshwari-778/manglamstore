@@ -522,9 +522,19 @@ export default function App() {
               Shop {selectedDept === "MEN'S" ? "Men's" : selectedDept === "LADIES" ? "Women's" : "Kids'"} Fashion
             </h2>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(160px, 1fr))', gap: '20px' }}>
-              {(SUB_CATEGORIES[selectedDept] || []).filter(c => c !== 'All Items').map(cat => {
-                const sampleProduct = products.find(p => p.department === selectedDept && p.subCategory === cat);
-                const sampleImage = sampleProduct ? sampleProduct.image : 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=400';
+              {['Shirt', 'Jeans', 'Trouser', 'Lower', 'Shorts', 'Hoodies', 'Sweater', 'Tracksuits'].map(cat => {
+                const defaultImgMap = {
+                  'Shirt': 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=400&auto=format&fit=crop',
+                  'Jeans': 'https://images.unsplash.com/photo-1542272604-780c8d52a5ce?w=400&auto=format&fit=crop',
+                  'Trouser': 'https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=400&auto=format&fit=crop',
+                  'Lower': 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=400&auto=format&fit=crop',
+                  'Shorts': 'https://images.unsplash.com/photo-1591195853828-11db59a44f6b?w=400&auto=format&fit=crop',
+                  'Hoodies': 'https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=400&auto=format&fit=crop',
+                  'Sweater': 'https://images.unsplash.com/photo-1610652492500-dea05f8a0144?w=400&auto=format&fit=crop',
+                  'Tracksuits': 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=400&auto=format&fit=crop',
+                };
+                const displayImg = storeConfig.categoryImages?.[cat] || defaultImgMap[cat] || 'https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=400&auto=format&fit=crop';
+                const count = products.filter(p => p.subCategory === cat).length;
                 return (
                   <div 
                     key={cat} 
@@ -546,7 +556,7 @@ export default function App() {
                     onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}
                   >
                     <div style={{ height: '200px', width: '100%', overflow: 'hidden' }}>
-                      <img src={sampleImage} alt={cat} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      <img src={displayImg} alt={cat} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                     </div>
                     <div style={{ padding: '16px', textAlign: 'center', fontWeight: '800', fontSize: '16px', color: 'var(--text-main)' }}>
                       {cat}
@@ -588,9 +598,9 @@ export default function App() {
             </div>
             <div className="dept-card-grid">
               {[
-                { dept: "MEN'S",  label: "Men's Fashion",  sub: "Shirts, Jeans, Trousers", img: "https://images.unsplash.com/photo-1490578474895-699cd4e2cf59?w=900&auto=format&fit=crop" },
-                { dept: "LADIES", label: "Women's Fashion", sub: "Kurtis, Sarees, Dresses", img: "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=900&auto=format&fit=crop" },
-                { dept: "KID'S",  label: "Kids' Corner",   sub: "Ethnic, Casual & Party",  img: "https://images.unsplash.com/photo-1519241047957-be31d7379a5d?w=900&auto=format&fit=crop" },
+                { dept: "MEN'S",  label: "Men's Fashion",  sub: "Shirts, Jeans, Trousers", img: storeConfig.departmentImages?.mens || "https://images.unsplash.com/photo-1490578474895-699cd4e2cf59?w=900&auto=format&fit=crop" },
+                { dept: "LADIES", label: "Women's Fashion", sub: "Kurtis, Sarees, Dresses", img: storeConfig.departmentImages?.ladies || "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=900&auto=format&fit=crop" },
+                { dept: "KID'S",  label: "Kids' Corner",   sub: "Ethnic, Casual & Party",  img: storeConfig.departmentImages?.kids || "https://images.unsplash.com/photo-1519241047957-be31d7379a5d?w=900&auto=format&fit=crop" },
               ].map(({ dept, label, sub, img }) => {
                 const count = products.filter(p => p.department === dept).length;
                 return (
@@ -810,7 +820,7 @@ export default function App() {
           reels={[]}
           onUpdateOrderStatus={handleUpdateOrderStatus}
           onUpdateStock={handleUpdateStock}
-          onExit={() => setCurrentPage('home')}
+          onExit={async () => { await signOut(auth); addToast('Logged out successfully'); setCurrentPage('home'); }}
           onToast={addToast}
           storeConfig={storeConfig}
         />
@@ -843,7 +853,7 @@ export default function App() {
           onAddEmployee={handleAddEmployee}
           onUpdateOrderStatus={handleUpdateOrderStatus}
           onUpdateStock={handleUpdateStock}
-          onExit={() => setCurrentPage('home')}
+          onExit={async () => { await signOut(auth); addToast('Logged out successfully'); setCurrentPage('home'); }}
           onToast={addToast}
         />
       )}
@@ -854,7 +864,7 @@ export default function App() {
           orders={orders}
           currentUser={currentUser}
           onLogout={async () => { await signOut(auth); addToast('Logged out successfully'); setCurrentPage('home'); }}
-          onExit={() => setCurrentPage('home')}
+          onExit={async () => { await signOut(auth); addToast('Logged out successfully'); setCurrentPage('home'); }}
           onNavigatePage={setCurrentPage}
         />
       )}

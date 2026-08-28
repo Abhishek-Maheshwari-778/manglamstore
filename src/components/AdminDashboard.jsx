@@ -33,6 +33,10 @@ export default function AdminDashboard({
 }) {
   const [activeTab, setActiveTab] = useState('analytics');
   
+  // Inventory State
+  const [inventorySearch, setInventorySearch] = useState('');
+  const [inventoryFilter, setInventoryFilter] = useState('All');
+
   const [showProductModal, setShowProductModal] = useState(false);
   const [editingProduct, setEditingProduct] = useState(null);
   // Employee State
@@ -445,59 +449,6 @@ export default function AdminDashboard({
         </div>
       )}
 
-      {activeTab === 'inventory' && (
-        <div style={{ background: 'var(--bg-card)', padding: '24px', borderRadius: '12px', border: '1px solid var(--border-color)' }}>
-          <h2 style={{ fontSize: '20px', fontWeight: '800', marginBottom: '20px', color: 'var(--text-main)' }}>Stock Management</h2>
-          <div className="table-responsive">
-            <table className="table" style={{ width: '100%', borderCollapse: 'collapse', color: 'var(--text-main)' }}>
-              <thead>
-                <tr style={{ borderBottom: '1px solid var(--border-color)', textAlign: 'left' }}>
-                  <th style={{ padding: '12px', color: 'var(--text-muted)' }}>Image</th>
-                  <th style={{ padding: '12px', color: 'var(--text-muted)' }}>Product</th>
-                  <th style={{ padding: '12px', color: 'var(--text-muted)' }}>Stock Count</th>
-                  <th style={{ padding: '12px', color: 'var(--text-muted)' }}>Status</th>
-                  <th style={{ padding: '12px', color: 'var(--text-muted)' }}>Quick Update</th>
-                </tr>
-              </thead>
-              <tbody>
-                {products.map(p => {
-                  const stock = p.stock || 0;
-                  const isLow = stock < 5;
-                  return (
-                    <tr key={p.id} style={{ borderBottom: '1px solid var(--border-color)' }}>
-                      <td style={{ padding: '12px' }}>
-                        <img src={p.image} alt="" style={{ width: '40px', height: '40px', objectFit: 'cover', borderRadius: '4px' }} />
-                      </td>
-                      <td style={{ padding: '12px' }}>
-                        <div style={{ fontWeight: 'bold' }}>{p.title}</div>
-                        <div style={{ fontSize: '12px', color: 'var(--text-dim)' }}>{p.id}</div>
-                      </td>
-                      <td style={{ padding: '12px', fontWeight: 'bold', color: isLow ? 'var(--accent-rose)' : 'inherit' }}>
-                        {stock} Units
-                      </td>
-                      <td style={{ padding: '12px' }}>
-                        {isLow ? (
-                          <span className="badge badge-red">Low Stock</span>
-                        ) : (
-                          <span className="badge badge-green">In Stock</span>
-                        )}
-                      </td>
-                      <td style={{ padding: '12px' }}>
-                        <div style={{ display: 'flex', gap: '8px' }}>
-                          <button className="btn-secondary" style={{ padding: '4px 8px', fontSize: '12px' }} onClick={() => onUpdateStock(p.id, stock - 1)} disabled={stock <= 0}>-1</button>
-                          <button className="btn-secondary" style={{ padding: '4px 8px', fontSize: '12px' }} onClick={() => onUpdateStock(p.id, stock + 1)}>+1</button>
-                          <button className="btn-secondary" style={{ padding: '4px 8px', fontSize: '12px' }} onClick={() => onUpdateStock(p.id, stock + 5)}>+5</button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-
       {activeTab === 'orders' && (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px', marginBottom: '28px' }}>
@@ -564,63 +515,105 @@ export default function AdminDashboard({
       )}
 
       {activeTab === 'inventory' && (
-        <>
-          <div className="section-header" style={{ marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-            <h3 className="section-title" style={{ fontSize: '18px', fontWeight: '800', color: 'var(--text-main)' }}>Stock & Inventory Management</h3>
-            <button 
-              className="btn-primary" 
-              onClick={() => {
-                const randomProd = products[Math.floor(Math.random() * products.length)];
-                if (randomProd && onUpdateStock) {
-                  onUpdateStock(randomProd.id, 5);
-                  onToast(`🔍 Scanned QR ${randomProd.qrCode || 'QR-100'}: Added +5 stock to ${randomProd.title}!`);
-                }
-              }}
-            >
-              <QrCode size={16} /> Simulate QR Stock Scan (+5)
-            </button>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <div className="section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '16px', background: 'var(--bg-card)', padding: '20px', borderRadius: '12px', border: '1px solid var(--border-color)' }}>
+            <div>
+              <h3 className="section-title" style={{ fontSize: '20px', fontWeight: '900', color: 'var(--text-main)', marginBottom: '4px' }}>Inventory Intelligence</h3>
+              <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0 }}>Manage pricing, track stock levels, and organize your catalog efficiently.</p>
+            </div>
+            <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
+              <input 
+                type="text" 
+                placeholder="Search products..." 
+                value={inventorySearch}
+                onChange={(e) => setInventorySearch(e.target.value)}
+                style={{ padding: '10px 16px', borderRadius: 'var(--radius-full)', background: 'var(--bg-deep)', border: '1px solid var(--border-color)', color: 'var(--text-main)', width: '250px' }}
+              />
+              <select 
+                value={inventoryFilter}
+                onChange={(e) => setInventoryFilter(e.target.value)}
+                style={{ padding: '10px 16px', borderRadius: 'var(--radius-full)', background: 'var(--bg-deep)', border: '1px solid var(--border-color)', color: 'var(--text-main)', cursor: 'pointer', fontWeight: 'bold' }}
+              >
+                <option value="All">All Departments</option>
+                <option value="MEN'S">Men's</option>
+                <option value="LADIES">Women's</option>
+                <option value="KID'S">Kids'</option>
+                <option value="Low Stock">Low Stock (< 15)</option>
+              </select>
+              <button 
+                className="btn-primary" 
+                onClick={() => {
+                  const randomProd = products[Math.floor(Math.random() * products.length)];
+                  if (randomProd && onUpdateStock) {
+                    onUpdateStock(randomProd.id, 5);
+                    onToast(`🔍 Scanned QR ${randomProd.qrCode || 'QR-100'}: Added +5 stock to ${randomProd.title}!`);
+                  }
+                }}
+              >
+                <QrCode size={16} /> QR Scan (+5)
+              </button>
+            </div>
           </div>
-          <div className="table-responsive">
-            <table className="data-table">
+
+          <div className="table-responsive" style={{ background: 'var(--bg-card)', borderRadius: '12px', border: '1px solid var(--border-color)', overflow: 'hidden' }}>
+            <table className="data-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
-                <tr>
-                  <th>Product ID</th>
-                  <th>Title</th>
-                  <th>Department</th>
-                  <th>Price</th>
-                  <th>Current Stock</th>
-                  <th>Status</th>
-                  <th>Stock Adjustments</th>
+                <tr style={{ background: 'rgba(0,0,0,0.2)', borderBottom: '1px solid var(--border-color)' }}>
+                  <th style={{ padding: '16px', textAlign: 'left', color: 'var(--text-muted)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Product</th>
+                  <th style={{ padding: '16px', textAlign: 'left', color: 'var(--text-muted)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Price (₹)</th>
+                  <th style={{ padding: '16px', textAlign: 'left', color: 'var(--text-muted)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Stock Status</th>
+                  <th style={{ padding: '16px', textAlign: 'left', color: 'var(--text-muted)', fontSize: '12px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Adjust Stock</th>
                 </tr>
               </thead>
               <tbody>
-                {products.map(p => (
-                  <tr key={p.id}>
-                    <td><strong>{p.id}</strong></td>
-                    <td>{p.title}</td>
-                    <td><span className="badge badge-purple">{p.department}</span></td>
-                    <td><strong>₹{p.price}</strong></td>
-                    <td><strong style={{ fontSize: '16px' }}>{p.stock}</strong></td>
-                    <td>
-                      {p.stock < 15 ? (
-                        <span className="badge badge-rose">LOW STOCK</span>
-                      ) : (
-                        <span className="badge badge-green">IN STOCK</span>
+                {products
+                  .filter(p => p.title.toLowerCase().includes(inventorySearch.toLowerCase()) || p.id.toLowerCase().includes(inventorySearch.toLowerCase()))
+                  .filter(p => inventoryFilter === 'All' ? true : inventoryFilter === 'Low Stock' ? p.stock < 15 : p.department === inventoryFilter)
+                  .map((p, idx) => (
+                  <tr key={p.id} style={{ borderBottom: '1px solid var(--border-color)', background: idx % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.02)', transition: 'background 0.2s' }}>
+                    <td style={{ padding: '16px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        <img src={p.image} alt={p.title} style={{ width: '48px', height: '48px', borderRadius: '8px', objectFit: 'cover', border: '1px solid var(--border-color)' }} />
+                        <div>
+                          <div style={{ fontWeight: 'bold', color: 'var(--text-main)', fontSize: '14px' }}>{p.title}</div>
+                          <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginTop: '2px' }}>{p.id} • {p.department}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td style={{ padding: '16px' }}>
+                      <strong style={{ fontSize: '15px', color: 'var(--accent-gold)' }}>₹{p.price.toLocaleString()}</strong>
+                      {p.originalPrice > p.price && (
+                        <div style={{ fontSize: '12px', color: 'var(--text-dim)', textDecoration: 'line-through' }}>₹{p.originalPrice.toLocaleString()}</div>
                       )}
                     </td>
-                    <td>
-                      <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-                        <button className="btn-secondary" style={{ padding: '2px 8px', fontSize: '12px' }} onClick={() => onUpdateStock && onUpdateStock(p.id, -1)}>-</button>
-                        <button className="btn-secondary" style={{ padding: '2px 8px', fontSize: '12px' }} onClick={() => onUpdateStock && onUpdateStock(p.id, 1)}>+</button>
-                        <button className="btn-secondary" style={{ padding: '2px 8px', fontSize: '12px' }} onClick={() => onUpdateStock && onUpdateStock(p.id, 10)}>+10</button>
+                    <td style={{ padding: '16px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <strong style={{ fontSize: '16px', color: 'var(--text-main)' }}>{p.stock}</strong>
+                        {p.stock < 15 ? (
+                          <span className="badge badge-rose" style={{ fontSize: '10px', padding: '2px 6px' }}>Low Stock</span>
+                        ) : (
+                          <span className="badge badge-green" style={{ fontSize: '10px', padding: '2px 6px' }}>In Stock</span>
+                        )}
+                      </div>
+                    </td>
+                    <td style={{ padding: '16px' }}>
+                      <div style={{ display: 'flex', gap: '4px', alignItems: 'center' }}>
+                        <button className="btn-secondary" style={{ padding: '6px 12px', fontSize: '14px', borderRadius: '4px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} onClick={() => onUpdateStock && onUpdateStock(p.id, -1)}>-</button>
+                        <button className="btn-secondary" style={{ padding: '6px 12px', fontSize: '14px', borderRadius: '4px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }} onClick={() => onUpdateStock && onUpdateStock(p.id, 1)}>+</button>
+                        <button className="btn-secondary" style={{ padding: '6px 10px', fontSize: '12px', borderRadius: '4px', background: 'var(--plum-primary)', color: '#fff', border: 'none', marginLeft: '8px' }} onClick={() => onUpdateStock && onUpdateStock(p.id, 10)}>+10 Unit</button>
                       </div>
                     </td>
                   </tr>
                 ))}
+                {products.length === 0 && (
+                  <tr>
+                    <td colSpan="4" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>No products found in inventory.</td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
-        </>
+        </div>
       )}
 
       {activeTab === 'settings' && (
@@ -645,6 +638,56 @@ export default function AdminDashboard({
                 style={{ width: '100%', padding: '10px', background: 'var(--bg-deep)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: '4px' }}
               />
             </div>
+
+            <hr style={{ borderColor: 'var(--border-color)', margin: '16px 0' }} />
+            <h4 style={{ fontSize: '14px', fontWeight: 'bold' }}>Department Images</h4>
+            
+            <div>
+              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-muted)', marginBottom: '8px' }}>Men's Department Image URL</label>
+              <input 
+                type="text" 
+                value={storeConfig?.departmentImages?.mens || ''} 
+                placeholder="https://..."
+                onChange={(e) => setStoreConfig(prev => ({ ...prev, departmentImages: { ...prev.departmentImages, mens: e.target.value } }))}
+                style={{ width: '100%', padding: '10px', background: 'var(--bg-deep)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: '4px' }}
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-muted)', marginBottom: '8px' }}>Ladies Department Image URL</label>
+              <input 
+                type="text" 
+                value={storeConfig?.departmentImages?.ladies || ''} 
+                placeholder="https://..."
+                onChange={(e) => setStoreConfig(prev => ({ ...prev, departmentImages: { ...prev.departmentImages, ladies: e.target.value } }))}
+                style={{ width: '100%', padding: '10px', background: 'var(--bg-deep)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: '4px' }}
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-muted)', marginBottom: '8px' }}>Kid's Department Image URL</label>
+              <input 
+                type="text" 
+                value={storeConfig?.departmentImages?.kids || ''} 
+                placeholder="https://..."
+                onChange={(e) => setStoreConfig(prev => ({ ...prev, departmentImages: { ...prev.departmentImages, kids: e.target.value } }))}
+                style={{ width: '100%', padding: '10px', background: 'var(--bg-deep)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: '4px' }}
+              />
+            </div>
+
+            <hr style={{ borderColor: 'var(--border-color)', margin: '16px 0' }} />
+            <h4 style={{ fontSize: '14px', fontWeight: 'bold' }}>Category Images</h4>
+            {['Shirt', 'Jeans', 'Trouser', 'Lower', 'Shorts', 'Hoodies', 'Sweater', 'Tracksuits'].map(cat => (
+              <div key={cat}>
+                <label style={{ display: 'block', fontSize: '12px', color: 'var(--text-muted)', marginBottom: '8px' }}>{cat} Image URL</label>
+                <input 
+                  type="text" 
+                  value={storeConfig?.categoryImages?.[cat] || ''} 
+                  placeholder="https://..."
+                  onChange={(e) => setStoreConfig(prev => ({ ...prev, categoryImages: { ...prev.categoryImages, [cat]: e.target.value } }))}
+                  style={{ width: '100%', padding: '10px', background: 'var(--bg-deep)', color: 'var(--text-main)', border: '1px solid var(--border-color)', borderRadius: '4px' }}
+                />
+              </div>
+            ))}
+
             <button className="btn-primary" onClick={() => onToast('Settings saved successfully!')} style={{ marginTop: '10px' }}>
               Save Settings
             </button>
