@@ -538,7 +538,8 @@ export default function AdminDashboard({
                 <option value="MEN'S">Men's</option>
                 <option value="LADIES">Women's</option>
                 <option value="KID'S">Kids'</option>
-                <option value="Low Stock">Low Stock (< 15)</option>
+                <option value="Low Stock">Low Stock (&lt; 15)</option>
+                
               </select>
               <button 
                 className="btn-primary" 
