@@ -60,12 +60,7 @@ export default function App() {
           setProducts(mappedProducts);
         }
 
-        const orderRes = await fetch('/api/orders');
-        if (orderRes.ok) {
-          const orderData = await orderRes.json();
-          const mappedOrders = orderData.map(o => ({ ...o, id: o._id }));
-          setOrders(mappedOrders);
-        }
+        // Orders are now fetched conditionally based on user authentication below
 
         // Fetch Store Data
         const fetchStoreData = async (type, setter, singleObj = false) => {
@@ -164,12 +159,32 @@ export default function App() {
               address: dbUser.address
             };
             setCurrentUser(userObj);
+
+            // Fetch orders for this user (or all if admin/employee)
+            if (role === 'admin' || role === 'employee') {
+              const allOrdersRes = await fetch('/api/orders', {
+                headers: { 'Authorization': `Bearer ${token}` }
+              });
+              if (allOrdersRes.ok) {
+                const data = await allOrdersRes.json();
+                setOrders(data.map(o => ({ ...o, id: o._id })));
+              }
+            } else {
+              const myOrdersRes = await fetch(`/api/orders/user/${dbUser._id}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+              });
+              if (myOrdersRes.ok) {
+                const data = await myOrdersRes.json();
+                setOrders(data.map(o => ({ ...o, id: o._id })));
+              }
+            }
           }
         } catch (error) {
           console.error("Failed to sync user with backend:", error);
         }
       } else {
         setCurrentUser(null);
+        setOrders([]); // Clear orders on logout
       }
     });
 

@@ -69,7 +69,7 @@ export default function CustomerDashboard({ orders, currentUser, onLogout, onExi
             <User size={30} color="#fff" />
           </div>
           <div>
-            <h2 style={{ fontSize: '24px', fontWeight: '800', color: 'var(--text-main)', margin: 0 }}>Hello, {customerInfo.name.split(' ')[0]}</h2>
+            <h2 style={{ fontSize: '24px', fontWeight: '800', color: 'var(--text-main)', margin: 0 }}>Hello, {(customerInfo.name || "Customer").split(' ')[0]}</h2>
             <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0 }}>{customerInfo.phone}</p>
           </div>
         </div>
@@ -117,7 +117,17 @@ export default function CustomerDashboard({ orders, currentUser, onLogout, onExi
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 {myOrders.map(order => (
-                  <div key={order.id} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', padding: '20px' }}>
+                  <div key={order.id} style={{ 
+                    background: 'var(--bg-card)', 
+                    border: '1px solid var(--border-color)', 
+                    borderRadius: 'var(--radius-md)', 
+                    padding: '20px',
+                    boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+                    transition: 'transform 0.2s',
+                    cursor: 'default'
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-2px)'}
+                  onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '12px', borderBottom: '1px solid var(--border-color)', paddingBottom: '16px', marginBottom: '16px' }}>
                       <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
@@ -128,7 +138,7 @@ export default function CustomerDashboard({ orders, currentUser, onLogout, onExi
                       </div>
                       <div style={{ textAlign: 'right' }}>
                         <div style={{ fontSize: '18px', fontWeight: '900', color: 'var(--text-main)', marginBottom: '4px' }}>₹{order.totalAmount || order.total}</div>
-                        <span className={`badge ${order.status === 'Delivered' ? 'badge-green' : 'badge-purple'}`}>{order.status}</span>
+                        <span className={`badge ${order.status === 'Delivered' ? 'badge-green' : 'badge-purple'}`} style={{ boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>{order.status}</span>
                       </div>
                     </div>
                     

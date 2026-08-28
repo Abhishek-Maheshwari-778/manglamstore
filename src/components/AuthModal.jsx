@@ -108,6 +108,8 @@ export default function AuthModal({ onClose, onToast, onLogin }) {
          onToast('Invalid email or password.');
       } else if (error.code === 'auth/email-already-in-use') {
          onToast('Email already in use. Please login.');
+      } else if (error.code === 'auth/operation-not-allowed') {
+         onToast('Error: Email/Password login is DISABLED in your Firebase Console. Please go to Firebase -> Authentication -> Sign-in method and enable "Email/Password".');
       } else {
          onToast(error.message);
       }

@@ -305,11 +305,19 @@ export default function EmployeeDashboard({
       {activeTab === 'orders' && (
         <>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '16px', marginBottom: '28px' }}>
-            <div style={{ background: 'var(--bg-card)', padding: '16px 20px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
+            <div style={{ 
+              background: 'var(--bg-card)', padding: '16px 20px', borderRadius: 'var(--radius-md)', 
+              border: '1px solid var(--border-color)', boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+              transition: 'transform 0.2s', cursor: 'default'
+            }} onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-2px)'} onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}>
               <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Active Orders</span>
               <div style={{ fontSize: '24px', fontWeight: '900', color: 'var(--text-main)', marginTop: '4px' }}>{orders.length}</div>
             </div>
-            <div style={{ background: 'var(--bg-card)', padding: '16px 20px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
+            <div style={{ 
+              background: 'var(--bg-card)', padding: '16px 20px', borderRadius: 'var(--radius-md)', 
+              border: '1px solid var(--border-color)', boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+              transition: 'transform 0.2s', cursor: 'default'
+            }} onMouseEnter={(e) => e.currentTarget.style.transform = 'translateY(-2px)'} onMouseLeave={(e) => e.currentTarget.style.transform = 'translateY(0)'}>
               <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Low Stock Items</span>
               <div style={{ fontSize: '24px', fontWeight: '900', color: 'var(--accent-rose)', marginTop: '4px' }}>{lowStockCount}</div>
             </div>
