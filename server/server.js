@@ -42,6 +42,11 @@ const connectDB = async () => {
       }
     }
   } catch (error) {
+    if (process.env.NODE_ENV === 'production') {
+      console.error('CRITICAL: Production MongoDB connection failed. Please check your MONGO_URI and ensure 0.0.0.0/0 is allowed in MongoDB Atlas Network Access.', error.message);
+      return; // Do not attempt to run MongoMemoryServer in production!
+    }
+    
     console.error('Local MongoDB connection failed. Starting temporary In-Memory Database for local development...');
     try {
       const { MongoMemoryServer } = require('mongodb-memory-server');
