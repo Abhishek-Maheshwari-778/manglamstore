@@ -35,17 +35,7 @@ export default function AuthModal({ onClose, onToast, onLogin }) {
     }
   }, [view]);
 
-  // Save additional user info to local storage as we don't have Firestore configured yet
-  const saveUserDataLocally = (uid, data) => {
-    const existing = JSON.parse(localStorage.getItem('manglam_users_data') || '{}');
-    existing[uid] = { ...existing[uid], ...data };
-    localStorage.setItem('manglam_users_data', JSON.stringify(existing));
-  };
 
-  const getUserDataLocally = (uid) => {
-    const existing = JSON.parse(localStorage.getItem('manglam_users_data') || '{}');
-    return existing[uid] || {};
-  };
 
   const handleAction = async (e) => {
     e.preventDefault();
@@ -82,10 +72,20 @@ export default function AuthModal({ onClose, onToast, onLogin }) {
         
         await updateProfile(user, { displayName: formData.name });
         
-        saveUserDataLocally(user.uid, {
-          phone: formData.phone,
-          address: formData.address,
-          role: 'customer' // default role
+        const token = await user.getIdToken();
+        await fetch('/api/users/sync', {
+          method: 'POST',
+          headers: { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({
+            firebaseUid: user.uid,
+            email: formData.email,
+            phone: formData.phone || '',
+            name: formData.name || 'User',
+            address: formData.address || ''
+          })
         });
 
         await sendEmailVerification(user);

@@ -110,26 +110,17 @@ export default function App() {
 
   const [selectedProduct, setSelectedProduct] = useState(null);
   
-  const [currentUser, setCurrentUser] = useState(() => {
-    const saved = localStorage.getItem('manglam_user');
-    return saved ? JSON.parse(saved) : null;
-  });
+  const [currentUser, setCurrentUser] = useState(null);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       if (user) {
-        let localData = {};
-        try {
-          const savedData = JSON.parse(localStorage.getItem('manglam_users_data') || '{}');
-          if (savedData[user.uid]) localData = savedData[user.uid];
-        } catch(e) {}
-
         const payload = {
           firebaseUid: user.uid,
           email: user.email,
-          phone: user.phoneNumber || localData.phone || '',
+          phone: user.phoneNumber || '',
           name: user.displayName || 'User',
-          address: localData.address || ''
+          address: ''
         };
 
         try {
@@ -179,7 +170,6 @@ export default function App() {
         }
       } else {
         setCurrentUser(null);
-        setOrders([]); // Clear orders on logout
       }
     });
 
