@@ -343,8 +343,19 @@ app.put('/api/users/wishlist', verifyToken, async (req, res) => {
   }
 });
 
+const path = require('path');
+
+// Serve frontend in production (for hosts like Render, Heroku, etc.)
+if (process.env.NODE_ENV === 'production' && !process.env.VERCEL) {
+  app.use(express.static(path.join(__dirname, '../dist')));
+  app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, '../dist', 'index.html'));
+  });
+}
+
 const PORT = process.env.PORT || 5000;
-if (process.env.NODE_ENV !== 'production') {
+// Always listen (unless we are specifically on Vercel which handles it automatically)
+if (!process.env.VERCEL) {
   app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 }
 
